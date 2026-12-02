@@ -12,7 +12,7 @@ permissions:
 jobs:
   app:
     name: Esecutore.app
-    runs-on: macos-14
+    runs-on: macos-latest   # Mac con chip Apple; le immagini con un numero fisso (macos-14) vengono ritirate
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
