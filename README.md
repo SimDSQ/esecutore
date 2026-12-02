@@ -37,7 +37,11 @@ Scores are engraved with Verovio and open in Dorico, MuseScore or Sibelius via M
 
 1. Scarica `Esecutore-macOS.zip` dall'ultima [versione pubblicata](https://github.com/SimDSQ/esecutore/releases/latest) e aprilo.
 2. Sposta **Esecutore.app** nella cartella Applicazioni.
-3. La prima volta: **clic destro sull'app → Apri → Apri**. L'app non è firmata da uno sviluppatore Apple, quindi macOS lo chiede una volta.
+3. **La prima volta macOS la blocca**, perché l'app non è ancora firmata da uno sviluppatore Apple: compare
+   "Esecutore non è stata aperta". Premi **Fine** (non "Sposta nel Cestino"), poi apri **Impostazioni di Sistema → Privacy e sicurezza**,
+   scorri fino alla sezione *Sicurezza* e accanto a "Esecutore è stata bloccata…" premi **Apri comunque**; conferma con password o Touch ID.
+   Basta farlo una volta. (Su macOS 13 e 14 funziona anche clic destro sull'app → Apri.)
+   In alternativa, nel Terminale: `xattr -dr com.apple.quarantine /Applications/Esecutore.app`
 4. Collega la tastiera MIDI (per esempio via USB): la notina nella barra dei menu indica che Esecutore è in ascolto.
 
 Serve macOS 13 o successivo su Mac con chip Apple (M1 e seguenti).
