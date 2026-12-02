@@ -1,0 +1,9 @@
+# dipendenze e prodotti della compilazione (si rifanno con npm install e mac/build.sh)
+node_modules/
+build/
+*.zip
+
+# file di sistema e locali
+.DS_Store
+.claude/settings.local.json
+*.log

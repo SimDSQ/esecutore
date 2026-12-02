@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Esecutore</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="bar">
+    <div class="bar-left">
+      <button id="libBtn" class="btn" aria-expanded="false" aria-controls="library">
+        Idee
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <span id="recState" class="status idle"><i></i><span>In ascolto</span></span>
+      <span id="midiStatus" class="device">MIDI…</span>
+    </div>
+    <div class="bar-right">
+      <span id="ideaFacts" class="facts mono"></span>
+      <button id="doricoBtn" class="btn primary native-only" title="Crea il MusicXML e lo apre direttamente">Apri in Dorico</button>
+      <button id="moreBtn" class="btn icon" aria-label="Altre azioni" aria-expanded="false" aria-controls="moreMenu">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- archivio (a comparsa da "Idee") -->
+  <div id="library" class="popover lib" hidden>
+    <div class="lib-search">
+      <label class="field">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="search" type="search" placeholder="Cerca: nome, tag, tonalità…" aria-label="Cerca idee">
+      </label>
+      <button id="melodyBtn" class="btn icon toggle" title="Cerca suonando: suona un frammento e trovo le idee che lo contengono" aria-label="Cerca suonando">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M13 4v16M18 4v16"/><path d="M6.5 4h3v9h-3zM11.5 4h3v9h-3zM16.5 4h3v9h-3z" fill="currentColor" stroke="none"/></svg>
+      </button>
+    </div>
+    <div id="melodyPanel" class="melody" hidden>
+      <div><b>Suona un frammento della melodia</b>, anche in un'altra tonalità</div>
+      <div id="melodyQuery" class="mono">—</div>
+      <div class="row"><button id="melodyReset" class="btn small">Ricomincia</button><button id="melodyClose" class="btn small">Chiudi</button></div>
+    </div>
+    <div class="lib-filters">
+      <div class="seg" role="group" aria-label="Filtro">
+        <button id="allFilter" class="on" aria-pressed="true">Tutte</button>
+        <button id="favFilter" aria-pressed="false">Preferite</button>
+      </div>
+      <select id="sortSel" aria-label="Ordina">
+        <option value="date">Più recenti</option>
+        <option value="name">Nome</option>
+        <option value="key">Tonalità</option>
+      </select>
+    </div>
+    <div id="tagFilter" class="chips"></div>
+    <div id="pickBar" class="pick-bar" hidden>
+      <span id="pickCount">0 selezionate</span>
+      <button id="pickAll" class="btn small">Tutte</button>
+      <button id="pickDelete" class="btn small danger" disabled>Elimina</button>
+      <button id="pickDone" class="btn small">Fine</button>
+    </div>
+    <ul id="ideaList" class="idea-list"></ul>
+    <div class="lib-foot">
+      <span id="libCount" class="mono"></span>
+      <span class="row">
+        <button id="selectBtn" class="btn small toggle" title="Scegli più idee da eliminare insieme">Seleziona</button>
+        <button id="demoBtn" class="btn small">Carica un esempio</button>
+      </span>
+    </div>
+  </div>
+
+  <!-- altre azioni (a comparsa da "…") -->
+  <div id="moreMenu" class="popover menu" role="menu" hidden>
+    <button id="xmlBtn" role="menuitem">Esporta MusicXML…</button>
+    <button id="midBtn" role="menuitem">Esporta MIDI…</button>
+    <hr>
+    <button id="favBtn" role="menuitem">Aggiungi alle preferite</button>
+    <button id="splitBtn" role="menuitem" disabled>Dividi nel punto segnato</button>
+    <hr>
+    <button id="saveNow" role="menuitem">Salva adesso l'idea in corso <kbd>⌘S</kbd></button>
+    <label class="menu-check"><input type="checkbox" id="monitor"><span>Ascolta mentre suono</span></label>
+    <button id="settingsBtn" role="menuitem">Impostazioni…</button>
+    <hr>
+    <button id="deleteBtn" role="menuitem" class="danger">Elimina questa idea <kbd>⌫</kbd></button>
+  </div>
+
+  <main class="desk">
+    <!-- compare solo mentre suoni -->
+    <section id="liveSheet" class="live" hidden aria-label="Dal vivo">
+      <div class="live-head"><span class="rec-dot"></span><span id="liveLabel">Dal vivo</span><span id="liveHint" class="muted">l'idea si salva da sola dopo qualche secondo di silenzio</span></div>
+      <canvas id="liveCanvas" class="staff"></canvas>
+    </section>
+
+    <article id="ideaPanel" class="page" hidden>
+      <header class="page-head">
+        <input id="ideaName" class="title-input" spellcheck="false" aria-label="Nome dell'idea">
+        <p id="ideaMeta" class="subtitle"></p>
+      </header>
+
+      <section id="gridPanel" class="grid-panel" hidden aria-label="Griglia del tempo">
+        <div class="grid-tools">
+          <div class="seg" role="group" aria-label="Cosa modifichi nella griglia">
+            <button id="editBeats" class="on" type="button" aria-pressed="true" title="Trascina, aggiungi o togli i battiti">Battiti</button>
+            <button id="editNotes" type="button" aria-pressed="false" title="Sposta, allunga, aggiungi o togli le note che hai suonato">Note</button>
+          </div>
+          <span class="sep"></span>
+          <label>Metro
+            <select id="meterSel">
+              <option>2/4</option><option>3/4</option><option>4/4</option><option>5/4</option>
+              <option>6/8</option><option>9/8</option><option>12/8</option><option value="libero">libero</option>
+            </select>
+          </label>
+          <span class="stepper" title="Movimenti prima della prima battuta">Anacrusi
+            <button id="pickDown" class="btn small" aria-label="Anacrusi meno">−</button><span id="pickVal" class="mono">0</span><button id="pickUp" class="btn small" aria-label="Anacrusi più">+</button>
+          </span>
+          <span class="sep"></span>
+          <button id="autoBtn" class="btn small" title="Ricalcola battiti, metro e anacrusi">Automatico</button>
+          <button id="dblBtn" class="btn small" title="Raddoppia i battiti">×2</button>
+          <button id="halfBtn" class="btn small" title="Dimezza i battiti">÷2</button>
+          <span class="sep"></span>
+          <label class="zoom">Zoom <input id="zoom" type="range" min="25" max="400" value="110"></label>
+          <button id="fitBtn" class="btn small">Tutta l'idea</button>
+          <span class="legend"><i class="rh"></i>destra <i class="lh"></i>sinistra</span>
+        </div>
+        <canvas id="editCanvas" class="staff"></canvas>
+        <p class="hint"><span id="gridHint">Trascina i battiti · doppio clic aggiunge o toglie · clic = punto di partenza (e punto per dividere) · ⌘ + rotella = zoom · Maiusc + rotella = scorri</span> <span id="noteInfo" class="note-info"></span></p>
+      </section>
+
+      <div id="score" class="score"></div>
+
+      <footer class="page-foot">
+        <div class="score-opts">
+          <label class="check" title="Accordi suonati arpeggiati e note di abbellimento brevissime"><input type="checkbox" id="ornChk" checked><span>Arpeggiati e acciaccature</span></label>
+          <label class="check" title="Scrive ogni sfumatura del rubato, come prima. Spento: scrittura razionale da copista"><input type="checkbox" id="faithfulChk"><span>Scrittura fedele all'esecuzione</span></label>
+        </div>
+        <div class="tags">
+          <div id="tagChips" class="chips"></div>
+          <input id="tagInput" placeholder="+ tag" aria-label="Aggiungi un tag" list="tagSuggestions">
+          <datalist id="tagSuggestions"></datalist>
+        </div>
+        <textarea id="ideaNotes" placeholder="Appunti: orchestrazione, dove usarla, sensazioni…" aria-label="Appunti"></textarea>
+      </footer>
+    </article>
+
+    <article id="welcome" class="page welcome">
+      <h1>Esecutore</h1>
+      <p class="subtitle">Quaderno di idee musicali</p>
+      <ol>
+        <li><b>Suona.</b> Non devi premere niente: ogni idea si registra da sola e si salva quando ti fermi.</li>
+        <li><b>Suona libero.</b> Il rubato va benissimo: la griglia del tempo ti segue.</li>
+        <li><b>Correggi la griglia</b> se serve, con <em>Batti il tempo</em> o con <em>Griglia</em>.</li>
+        <li><b>Apri in Dorico</b> con un clic.</li>
+      </ol>
+      <p class="muted">Nessuna tastiera collegata? Apri <em>Idee</em> e scegli <em>Carica un esempio</em>.</p>
+    </article>
+  </main>
+
+  <!-- barretta dei comandi -->
+  <nav id="dock" class="dock" aria-label="Comandi">
+    <button id="playBtn" class="dock-play" aria-label="Ascolta (barra spaziatrice)" title="Ascolta (barra spaziatrice)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+    </button>
+    <select id="rateSel" class="dock-rate mono" aria-label="Velocità di ascolto">
+      <option value="1">100%</option><option value="0.85">85%</option><option value="0.7">70%</option><option value="0.5">50%</option>
+    </select>
+    <span class="sep"></span>
+    <button id="tapBtn" class="dock-btn" title="Riascolti e batti il tempo">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l4 18H5z"/><path d="m12 15 5-8"/></svg>
+      Batti il tempo
+    </button>
+    <button id="gridBtn" class="dock-btn" aria-pressed="false" title="Mostra la tua esecuzione e la griglia del tempo (G)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 4v16M10 4v16M16 4v16M22 4v16"/></svg>
+      Griglia
+    </button>
+    <span class="sep"></span>
+    <button id="undoBtn" class="dock-icon" aria-label="Annulla (⌘Z)" title="Annulla (⌘Z)" disabled>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+    </button>
+    <button id="redoBtn" class="dock-icon" aria-label="Ripeti (⇧⌘Z)" title="Ripeti (⇧⌘Z)" disabled>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>
+    </button>
+  </nav>
+
+  <div id="tapOverlay" class="tap-hud" role="status" hidden>
+    <span class="tap-pulse" id="tapPulse"></span>
+    <span><b>Batti i movimenti</b> <span class="muted">· barra spaziatrice, un tasto della KeyLab o il pedale · dal primo movimento della prima battuta</span></span>
+    <span class="tap-count mono" id="tapCount">0</span>
+    <button id="tapCancel" class="btn small">Annulla (Esc)</button>
+  </div>
+
+  <dialog id="settings">
+    <form method="dialog">
+      <h2>Impostazioni</h2>
+      <label class="field-row">Salva l'idea dopo <input id="silenceIn" type="number" min="2" max="20" step="0.5" class="mono"> secondi di silenzio</label>
+      <label class="field-row">Metro per le nuove idee
+        <select id="defMeter"><option value="auto">Suggerito automaticamente</option><option>3/4</option><option>4/4</option><option>6/8</option><option value="libero">libero</option></select>
+      </label>
+      <label class="check native-only"><input type="checkbox" id="pauseChk"><span>Non registrare mentre uso Dorico, MuseScore o un DAW (per non salvare l'inserimento note)</span></label>
+      <label class="check native-only"><input type="checkbox" id="loginChk"><span>Avvia Esecutore all'accensione del Mac</span></label>
+      <label class="check"><input type="checkbox" id="qwertyChk"><span>Usa la tastiera del computer come pianoforte (A–K, Z/X ottava, Maiusc = pedale)</span></label>
+      <h3>Dispositivi MIDI</h3>
+      <ul id="deviceList" class="devices"></ul>
+      <h3>Archivio</h3>
+      <div class="row">
+        <button type="button" id="folderBtn" class="btn native-only">Mostra la cartella delle idee</button>
+        <button type="button" id="backupBtn" class="btn">Backup di tutto</button>
+        <label class="btn">Importa backup<input id="importIn" type="file" accept=".json,application/json" hidden></label>
+      </div>
+      <div class="row end"><button class="btn primary">Chiudi</button></div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+# Compila Esecutore.app su un Mac di GitHub. Con un'etichetta di versione (v0.2.0 …) la allega alla versione pubblicata.
+name: App per Mac
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  app:
+    name: Esecutore.app
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/*.test.mjs
+      - run: mac/build.sh
+      - run: ditto -c -k --keepParent build/Esecutore.app Esecutore-macOS.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Esecutore-macOS
+          path: Esecutore-macOS.zip
+      - name: Allega l'app alla versione
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" Esecutore-macOS.zip --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" Esecutore-macOS.zip --title "Esecutore ${GITHUB_REF_NAME#v}" --generate-notes
+          fi

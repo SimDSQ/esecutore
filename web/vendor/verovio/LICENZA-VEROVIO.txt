@@ -1,0 +1,13 @@
+Verovio 6.4.1 — incisione musicale (https://www.verovio.org)
+Copyright (c) RISM Digital Center e contributori di Verovio.
+
+Questi due file sono copie NON modificate del pacchetto npm "verovio" 6.4.1 (cartella dist):
+  verovio-module.mjs   motore compilato in WebAssembly, con il carattere musicale Bravura (SIL Open Font License)
+  verovio.mjs          interfaccia JavaScript del motore
+
+Verovio è distribuito con la licenza GNU Lesser General Public License, versione 3 (LGPL-3.0-only).
+  Testo della licenza:  COPYING.LESSER (in questa cartella), che integra la GPL-3.0 (file LICENSE nella radice del progetto)
+  Codice sorgente:      https://github.com/rism-digital/verovio  (versione 6.4.1)
+
+Esecutore usa Verovio come libreria separata, caricata solo quando apri il quaderno: puoi sostituire
+questi file con un'altra versione o con una tua compilazione di Verovio, e il quaderno la userà.

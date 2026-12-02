@@ -1,0 +1,23 @@
+{
+  "name": "esecutore",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Quaderno di idee musicali per Mac: registra quello che suoni via MIDI e lo scrive come un copista, anche se suoni rubato",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/*.test.mjs",
+    "build:mac": "mac/build.sh",
+    "engine": "node tools/build-engine.mjs"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "^5.1.1",
+    "@fontsource/ibm-plex-sans": "^5.1.1",
+    "opensheetmusicdisplay": "^1.9.0",
+    "verovio": "^6.4.1"
+  },
+  "license": "GPL-3.0-or-later",
+  "engines": {
+    "node": ">=20"
+  }
+}
