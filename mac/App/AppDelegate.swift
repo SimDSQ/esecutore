@@ -43,6 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     lazy var sound = Sound(clock: { [unowned self] in self.midi.now() })
     lazy var engine = Engine(scriptURL: Bundle.main.url(forResource: "engine", withExtension: "js"))
     lazy var notebook = IPCClient(name: IPCName.notebook(ipcSuffix))
+    let question = SaveQuestion()
     private var server: IPCServer?
     private var notebookConnected = false
     private var notebookReady = false
@@ -54,6 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var savedFlash: DispatchWorkItem?
     private var playingID: String?
     private var terminating = false
+    private var manualSave = false           // "Salva adesso": l'hai deciso tu, niente domanda
     // letti anche dal thread MIDI
     private var monitorOn = false
     private var tapping = false
@@ -64,6 +66,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: avvio
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // la domanda "salvo l'idea?": il delegato va impostato subito, anche per le risposte arrivate ad app chiusa
+        question.setUp()
+        question.onDiscard = { [weak self] id in self?.discardIdea(id) }
+        question.onOpen = { [weak self] id in self?.openNotebook(select: id) }
+        if prefs.askSave { question.requestPermission() }
         setupStatusItem()
         monitorOn = prefs.monitor
         capture.silence = prefs.silence
@@ -243,6 +250,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func takeFinished(_ take: Take?) {
+        let manual = manualSave
+        manualSave = false
         if let a = activity { ProcessInfo.processInfo.endActivity(a); activity = nil }
         updateIcon()
         toNotebook(["type": "rec", "state": recState(), "app": pausedByApp ?? ""])
@@ -269,7 +278,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self.store.save(id: id, json: final)
             self.flashSaved()
             self.toNotebook(["type": "ideaAdded", "idea": obj])
+            if self.prefs.askSave && !manual { self.askAbout(obj, id: id) }
         }
+    }
+
+    /// "Idea finita: la salvo?" con durata, note, tonalità e metro, per riconoscerla al volo
+    private func askAbout(_ obj: [String: Any], id: String) {
+        var parts: [String] = []
+        if let d = (obj["duration"] as? NSNumber)?.doubleValue { parts.append(duration(d)) }
+        if let n = obj["notes"] as? [Any] { parts.append("\(n.count) note") }
+        if let k = ((obj["analysis"] as? [String: Any])?["key"] as? [String: Any])?["name"] as? String { parts.append(k) }
+        if let m = (obj["settings"] as? [String: Any])?["meter"] as? String { parts.append(m) }
+        question.ask(id: id, name: obj["name"] as? String ?? "Nuova idea", detail: parts.joined(separator: " · "))
+        if args.dataDir != nil { print("DOMANDA salvare: \(id) · \(parts.joined(separator: " · ")) · notifiche: \(question.allowed.map { $0 ? "consentite" : "negate" } ?? "da chiedere")") }
+    }
+
+    /// "Non salvare" (o Sposta nel Cestino): l'idea va nel Cestino, recuperabile; il quaderno la toglie dall'elenco
+    private func discardIdea(_ id: String) {
+        if playingID == id { sound.stop(); playingID = nil }
+        store.trash(id)
+        question.withdraw(id: id)
+        toNotebook(["type": "ideaRemoved", "id": id])
     }
 
     private func idOf(_ json: String) -> String? {
@@ -345,6 +374,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if let id = body["id"] as? String {
                 if playingID == id { sound.stop(); playingID = nil }
                 store.trash(id)
+                question.withdraw(id: id)
             }
         case "mode":
             let m = Mode(rawValue: body["mode"] as? String ?? "capture") ?? .capture
@@ -352,6 +382,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             mode = m
             if m != .tap { tapping = false }
         case "saveNow":
+            if capture.recording { manualSave = true }
             capture.finish()
         case "play":
             guard let id = body["id"] as? String else { return }
@@ -374,7 +405,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func prefsDict() -> [String: Any] {
         ["silence": prefs.silence, "defMeter": prefs.defMeter, "monitor": prefs.monitor, "legato": prefs.legato, "ornaments": prefs.ornaments, "faithful": prefs.faithful, "rate": prefs.rate,
-         "qwerty": prefs.qwerty, "pauseInApps": prefs.pauseInApps, "login": loginEnabled, "capture": prefs.capture]
+         "qwerty": prefs.qwerty, "pauseInApps": prefs.pauseInApps, "login": loginEnabled, "capture": prefs.capture, "askSave": prefs.askSave]
     }
 
     private func pushPrefs() { toNotebook(["type": "prefs", "prefs": prefsDict()]) }
@@ -393,6 +424,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if let front = NSWorkspace.shared.frontmostApplication { updatePause(for: front) }
         }
         if let v = p["login"] as? Bool, v != loginEnabled { setLogin(v) }
+        if let v = p["askSave"] as? Bool, v != prefs.askSave { prefs.askSave = v; if v { question.requestPermission() } }
     }
 
     private func inject(_ b: [String: Any]) {
@@ -481,6 +513,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: menu
 
     func menuNeedsUpdate(_ menu: NSMenu) {
+        question.refresh()
         guard menu === statusItem.menu else { return }
         if notebookConnected && !notebook.isAlive { notebookGone() }
         menu.removeAllItems()
@@ -575,6 +608,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         silence.submenu = ss
         s.addItem(silence)
+        let ask = item(question.allowed == false ? "Chiedi se salvare ogni idea (notifiche non consentite)" : "Chiedi se salvare ogni idea",
+                       #selector(toggleAskSave))
+        ask.state = prefs.askSave ? .on : .off
+        s.addItem(ask)
 
         let meter = NSMenuItem(title: "Metro delle nuove idee", action: nil, keyEquivalent: "")
         let ms = NSMenu()
@@ -625,7 +662,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: azioni del menu
 
-    @objc private func saveNowAction() { capture.finish() }
+    @objc private func saveNowAction() {
+        if capture.recording { manualSave = true }
+        capture.finish()
+    }
 
     @objc private func stopPlayback() {
         sound.stop()
@@ -678,9 +718,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Nel Cestino (recuperabile); il quaderno, se aperto, la toglie dall'elenco
     @objc private func trashIdea(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? String else { return }
-        if playingID == id { sound.stop(); playingID = nil }
-        store.trash(id)
-        toNotebook(["type": "ideaRemoved", "id": id])
+        discardIdea(id)
     }
 
     @objc private func revealIdea(_ sender: NSMenuItem) {
@@ -719,6 +757,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func toggleLogin() {
         setLogin(!loginEnabled)
+        pushPrefs()
+    }
+
+    @objc private func toggleAskSave() {
+        prefs.askSave.toggle()
+        if prefs.askSave {
+            // se le notifiche sono state negate, si apre il pannello dove consentirle
+            question.requestPermission { ok in
+                if !ok, let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") { NSWorkspace.shared.open(url) }
+            }
+        }
         pushPrefs()
     }
 }

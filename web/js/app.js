@@ -19,7 +19,7 @@ const ICON = {
 
 // ---------- impostazioni ----------
 const prefs = Object.assign(
-  { silence: 4, defMeter: 'auto', qwerty: false, monitor: false, rate: '1', legato: true, ornaments: true, faithful: false, login: false, pauseInApps: true, showGrid: false },
+  { silence: 4, defMeter: 'auto', qwerty: false, monitor: false, rate: '1', legato: true, ornaments: true, faithful: false, login: false, pauseInApps: true, askSave: true, showGrid: false },
   loadPrefs(),
 );
 function loadPrefs() { try { return JSON.parse(localStorage.getItem('esecutore.prefs') || '{}'); } catch { return {}; } }
@@ -807,6 +807,7 @@ function syncPrefsUI() {
   $('qwertyChk').checked = !!prefs.qwerty;
   $('loginChk').checked = !!prefs.login;
   $('pauseChk').checked = prefs.pauseInApps !== false;
+  $('askChk').checked = prefs.askSave !== false;
 }
 $('settingsBtn').addEventListener('click', () => { closePopovers(); syncPrefsUI(); $('settings').showModal(); });
 $('silenceIn').addEventListener('change', e => { prefs.silence = Math.max(2, Math.min(20, +e.target.value || 4)); savePrefs(); });
@@ -814,6 +815,7 @@ $('defMeter').addEventListener('change', e => { prefs.defMeter = e.target.value;
 $('qwertyChk').addEventListener('change', e => { prefs.qwerty = e.target.checked; savePrefs(); });
 $('loginChk').addEventListener('change', e => { prefs.login = e.target.checked; savePrefs(); });
 $('pauseChk').addEventListener('change', e => { prefs.pauseInApps = e.target.checked; savePrefs(); });
+$('askChk').addEventListener('change', e => { prefs.askSave = e.target.checked; savePrefs(); });
 $('monitor').addEventListener('change', e => { prefs.monitor = e.target.checked; savePrefs(); });
 $('saveNow').addEventListener('click', saveNow);
 $('folderBtn').addEventListener('click', () => P.revealFolder());

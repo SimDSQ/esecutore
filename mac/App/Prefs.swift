@@ -8,7 +8,7 @@ final class Prefs {
         d = suite.flatMap { UserDefaults(suiteName: $0) } ?? .standard
         d.register(defaults: [
             "silence": 4.0, "defMeter": "auto", "monitor": false, "capture": true,
-            "legato": true, "ornaments": true, "faithful": false, "rate": "1", "qwerty": false, "pauseInApps": true,
+            "legato": true, "ornaments": true, "faithful": false, "rate": "1", "qwerty": false, "pauseInApps": true, "askSave": true,
             "disabledDevices": [String](), "enabledDevices": [String](), "loginConfigured": false,
         ])
     }
@@ -23,6 +23,8 @@ final class Prefs {
     var rate: String { get { d.string(forKey: "rate") ?? "1" } set { d.set(newValue, forKey: "rate") } }
     var qwerty: Bool { get { d.bool(forKey: "qwerty") } set { d.set(newValue, forKey: "qwerty") } }
     var pauseInApps: Bool { get { d.bool(forKey: "pauseInApps") } set { d.set(newValue, forKey: "pauseInApps") } }
+    /// Dopo ogni idea una notifica chiede se tenerla ("Salva" / "Non salvare")
+    var askSave: Bool { get { d.bool(forKey: "askSave") } set { d.set(newValue, forKey: "askSave") } }
     var loginConfigured: Bool { get { d.bool(forKey: "loginConfigured") } set { d.set(newValue, forKey: "loginConfigured") } }
 
     private var disabled: Set<String> {

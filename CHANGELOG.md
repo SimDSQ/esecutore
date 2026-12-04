@@ -1,5 +1,12 @@
 # Novità
 
+## Prossima versione
+
+- **Salva o Non salvare**: alla fine di ogni idea una notifica chiede se tenerla. *Non salvare* la sposta nel Cestino (recuperabile),
+  un clic sulla notifica la apre nel quaderno, e se non rispondi resta salvata. Si può spegnere nelle impostazioni.
+- Lo spartito lascia spazio ai numeri di battuta a inizio riga.
+- Quando due note di una scala veloce escono quasi insieme, restano due note della scala (non un accordo).
+
 ## 0.1.0 · 2 dicembre 2026
 
 Prima versione pubblica.

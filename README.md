@@ -17,6 +17,7 @@ Scores are engraved with Verovio and open in Dorico, MuseScore or Sibelius via M
 ## Cosa fa
 
 - **Cattura automatica.** L'idea inizia alla prima nota e si salva da sola dopo qualche secondo di silenzio (tasti e pedale rilasciati).
+  Una **notifica** chiede subito "Salva" o "Non salvare" (che la sposta nel Cestino); se non rispondi, resta salvata.
   Vive nella **barra dei menu**: circa 13 MB di memoria e 0% di CPU a riposo.
 - **Il tempo segue te.** I battiti vengono trovati da soli; puoi batterli a mano (*Batti il tempo*) o trascinarli sulla griglia.
 - **Scrittura da copista.** Ritmi semplici e coerenti, melodia e basso allineati, un solo tempo, dinamiche di frase, "con Ped." una volta.
@@ -49,6 +50,10 @@ Serve macOS 13 o successivo su Mac con chip Apple (M1 e seguenti).
 ## Come si usa
 
 - **Suona.** Mentre registra, la notina diventa un pallino rosso; quando salva, una spunta.
+- **Salva o Non salvare.** Alla fine di ogni idea una notifica chiede se tenerla: *Non salvare* la sposta nel Cestino, un clic sulla notifica
+  la apre nel quaderno, e se non rispondi resta salvata. La prima volta macOS chiede il permesso per le notifiche: *Consenti*.
+  Per avere i pulsanti sempre in vista: Impostazioni di Sistema → Notifiche → Esecutore → stile **Avvisi**.
+  Si spegne in Impostazioni (*Chiedi se salvare ogni idea*); con *Salva adesso* non chiede nulla.
 - **Menu della notina**: idee recenti (ascolta, apri, *Apri in Dorico*, mostra nel Finder, sposta nel Cestino), *Salva adesso*,
   *Ascolta mentre suoni* (per tastiere senza suoni propri), *Registra automaticamente*, impostazioni.
 - **Il quaderno** (*Apri il quaderno…*, oppure apri Esecutore da Spotlight): lo spartito al centro, come una pagina stampata.
